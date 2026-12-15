@@ -23,9 +23,22 @@ export function groupKey(group: Group) {
   return `${group.data_source}:${group.active_mode}:${group.policy_id}`;
 }
 export function groupName(group: Group) {
-  return `${modeLabel[group.active_mode]} · ${group.data_source === 'real' ? '실제' : '테스트'}`;
+  return `${modeLabel[group.active_mode]} · ${group.data_source === 'real' ? '실제' : '연습'}`;
 }
-/** 판정 기준이 하나뿐이면 정책 ID는 구분에 도움이 안 되므로, 둘 이상 섞였을 때만 표시한다. */
+/**
+ * 화면에 보일 이름: 측정 방식만. 같은 방식에 실제·테스트 기록이 함께 있을 때만 출처를 붙인다.
+ */
+export function shortGroupName(group: Group, groups: Group[]) {
+  const mixed = groups.some(
+    (other) => other.active_mode === group.active_mode && other.data_source !== group.data_source,
+  );
+  return mixed ? groupName(group) : modeLabel[group.active_mode];
+}
+/** 판정 기준 이름: 내부 ID(draft-web-v2 같은 것) 대신 지금/이전만 알려 준다. */
+export function policyLabel(group: Group, current: string = policy.policy_id) {
+  return group.policy_id === current ? '지금 기준' : '이전 기준';
+}
+/** 판정 기준이 하나뿐이면 기준 구분은 도움이 안 되므로, 둘 이상 섞였을 때만 표시한다. */
 export function showsPolicy(groups: Group[]) {
   return new Set(groups.map((g) => g.policy_id)).size > 1;
 }
@@ -74,10 +87,7 @@ export function latestPolicyPerMode(groups: Group[]) {
 /** 추이 그래프 아래 안내 문구 (줄 단위). 화면과 PDF가 같은 문장을 쓴다. */
 export function trendNote(view: StatsView) {
   if (view.olderPolicies === 0) return null;
-  return [
-    '측정 방식마다 가장 최근 판정 기준으로 잰 기록만 그렸어요.',
-    '이전 기준 기록은 기준이 달라 이어 그릴 수 없어서, 아래 표에서 확인해 주세요.',
-  ];
+  return ['측정 방식마다 가장 최근 판정 기준으로 잰 기록만 그렸어요.'];
 }
 
 /** 화면과 PDF가 같은 숫자를 쓰도록 통계 응답을 차트용으로 정리한다. */
@@ -95,7 +105,8 @@ export function buildStatsView(groups: Group[], unit: Unit): StatsView {
     const byStart = new Map(group.buckets.map((b) => [b.starts_at, b.metrics]));
     return {
       key: groupKey(group),
-      name: groupName(group),
+      // 선 이름은 측정 방식만 (같은 방식에 실제·테스트가 섞였을 때만 구분)
+      name: shortGroupName(group, lineGroups),
       color: SERIES_COLORS[index % SERIES_COLORS.length]!,
       points: trendLabels.map(({ x, label }) => {
         const metrics = byStart.get(x);

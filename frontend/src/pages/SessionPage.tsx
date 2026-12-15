@@ -21,7 +21,7 @@ import type { SessionEvent } from '../api/client';
 import type { components } from '../api/generated';
 import { useMeasurement } from '../state/measurement';
 import { bucketModes, sessionLength, statusLabel, summaryTitle } from '../features/history/format';
-import { SessionSummary } from '../features/history/SessionSummary';
+import { ModeSummary } from '../features/statistics/ModeSummary';
 import {
   Button,
   ErrorState,
@@ -289,9 +289,6 @@ export function SessionPage() {
             <span className={`history-chip ${data.status === 'completed' ? 'is-done' : 'is-open'}`}>
               {statusLabel(data.status)}
             </span>
-            <span className={`history-chip ${data.data_source === 'real' ? 'is-real' : 'is-test'}`}>
-              {data.data_source === 'real' ? '실제' : '테스트'}
-            </span>
           </div>
           <p className="page-description">
             {modeLabel[data.requested_mode]} 방식으로 측정한 세션이에요. · 측정 길이{' '}
@@ -353,28 +350,34 @@ export function SessionPage() {
         <Notice kind="error">PDF를 준비하지 못했습니다. 다시 시도해 주세요.</Notice>
       )}
       {measuring && <Notice>측정을 종료한 뒤 삭제할 수 있습니다.</Notice>}
-      <section className="panel service-panel">
-        <h2 className="history-section-title">요약</h2>
-        {data.summaries.length ? (
-          <div className="session-summaries">
-            {data.summaries.map((summary) => (
-              <SessionSummary
-                key={summary.active_mode}
-                mode={summary.active_mode}
-                metrics={summary.metrics}
-                title={summaryTitle(data.requested_mode, summary.active_mode)}
-              />
-            ))}
-          </div>
-        ) : (
+      {data.summaries.length ? (
+        data.summaries.map((summary) => {
+          const name = summaryTitle(data.requested_mode, summary.active_mode);
+          const single = data.summaries.length === 1;
+          return (
+            <ModeSummary
+              key={summary.active_mode}
+              mode={summary.active_mode}
+              metrics={summary.metrics}
+              title={single ? '요약' : name}
+              sub={single ? name : undefined}
+            />
+          );
+        })
+      ) : (
+        <section className="panel">
+          <h2 className="period-summary-title">요약</h2>
           <p className="service-note">기록 없음</p>
-        )}
-        {data.unassigned_unknown_duration_ms > 0 && (
+        </section>
+      )}
+      {data.unassigned_unknown_duration_ms > 0 && (
+        <div className="period-notes">
           <p className="service-note">
-            미분류 시간 {formatDuration(data.unassigned_unknown_duration_ms)}
+            측정 방식을 알 수 없는 시간 {formatDuration(data.unassigned_unknown_duration_ms)}은 빠져
+            있어요.
           </p>
-        )}
-      </section>
+        </div>
+      )}
       <section className="panel service-panel">
         <div className="session-section-head">
           <h2 className="history-section-title">타임라인</h2>
@@ -391,7 +394,7 @@ export function SessionPage() {
           <Loading />
         ) : timelineBuckets.length ? (
           <div className="service-table-wrap">
-            <table className="service-table">
+            <table className="service-table stats-table session-timeline-table">
               <thead>
                 <tr>
                   <th>시작</th>
