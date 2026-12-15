@@ -1,6 +1,7 @@
 import { policy } from '@ecolephant/ai';
 import type { CSSProperties } from 'react';
 import { airpodsHelperEnabled, headAngleText, useAirPods } from './airpods-link';
+import { GAP_MS, HISTORY_MS, useHeadHistory, type HeadHistory } from './head-history';
 
 /**
  * "자세 확인" card: the head angle AirPods measure against the AirPods baseline, drawn as a side
@@ -59,8 +60,78 @@ function Head({ className }: { className: string }) {
   );
 }
 
+/** The trend chart's vertical range, in degrees (head up below 0). */
+const TREND_MIN = -15;
+const TREND_MAX = 60;
+const TREND_W = 300;
+const TREND_H = 84;
+
+const trendY = (deg: number) =>
+  ((TREND_MAX - Math.max(TREND_MIN, Math.min(TREND_MAX, deg))) / (TREND_MAX - TREND_MIN)) * TREND_H;
+
+/** The last minute of the angle over the normal / caution / high bands; gaps break the line. */
+function HeadTrend({ points }: { points: HeadHistory['points'] }) {
+  const end = points.at(-1)?.t ?? 0;
+  const x = (t: number) => ((t - (end - HISTORY_MS)) / HISTORY_MS) * TREND_W;
+  let d = '';
+  points.forEach((p, i) => {
+    const gap = i === 0 || p.t - points[i - 1].t > GAP_MS;
+    d += `${gap ? 'M' : 'L'} ${x(p.t).toFixed(1)} ${trendY(p.deg).toFixed(1)} `;
+  });
+  const last = points.at(-1);
+  return (
+    <figure className="head-trend">
+      <div className="head-trend-plot">
+        <svg
+          viewBox={`0 0 ${TREND_W} ${TREND_H}`}
+          preserveAspectRatio="none"
+          role="img"
+          aria-label="최근 1분 고개 각도 흐름"
+        >
+          <rect className="head-band is-high" x={0} y={0} width={TREND_W} height={trendY(high)} />
+          <rect
+            className="head-band is-caution"
+            x={0}
+            y={trendY(high)}
+            width={TREND_W}
+            height={trendY(caution) - trendY(high)}
+          />
+          <rect
+            className="head-band is-normal"
+            x={0}
+            y={trendY(caution)}
+            width={TREND_W}
+            height={TREND_H - trendY(caution)}
+          />
+          <line className="head-zero" x1={0} x2={TREND_W} y1={trendY(0)} y2={trendY(0)} />
+          {d && <path className="head-trend-line" d={d} vectorEffect="non-scaling-stroke" />}
+        </svg>
+        {last && (
+          <span
+            className="head-trend-dot"
+            style={{ top: `${(trendY(last.deg) / TREND_H) * 100}%` }}
+            aria-hidden="true"
+          />
+        )}
+      </div>
+      <figcaption>
+        <span>1분 전</span>
+        <span>지금</span>
+      </figcaption>
+    </figure>
+  );
+}
+
+function secondsText(ms: number) {
+  const s = Math.round(ms / 1000);
+  return s < 60 ? `${s}초` : `${Math.floor(s / 60)}분 ${s % 60}초`;
+}
+
+const signedDeg = (deg: number) => `${deg < 0 ? '−' : ''}${Math.abs(Math.round(deg))}°`;
+
 export function AirPodsHeadCard() {
   const view = useAirPods();
+  const history = useHeadHistory();
   if (view.status === 'off' && !airpodsHelperEnabled()) return null;
 
   const streaming = view.status === 'streaming';
@@ -124,13 +195,32 @@ export function AirPodsHeadCard() {
         <h2>AirPods로 본 고개 각도</h2>
         {angle && level ? (
           <>
-            <p className="head-card-value" role="status">
-              <strong>{angle.value}</strong>
-              <span>{angle.label}</span>
-            </p>
-            <p className={`head-card-level level-${level}`}>{levelText[level]}</p>
+            <div className="head-card-now">
+              <p className="head-card-value" role="status">
+                <strong>{angle.value}</strong>
+                <span>{angle.label}</span>
+              </p>
+              <p className={`head-card-level level-${level}`}>{levelText[level]}</p>
+            </div>
+            <HeadTrend points={history.points} />
+            <dl className="head-stats" aria-label="기준을 잡은 뒤부터">
+              <div>
+                <dt>가장 많이 숙임</dt>
+                <dd>
+                  {history.maxDeg === null ? '–' : `${Math.max(0, Math.round(history.maxDeg))}°`}
+                </dd>
+              </div>
+              <div>
+                <dt>높음이었던 시간</dt>
+                <dd>{secondsText(history.highMs)}</dd>
+              </div>
+              <div>
+                <dt>평균 각도</dt>
+                <dd>{history.count === 0 ? '–' : signedDeg(history.sumDeg / history.count)}</dd>
+              </div>
+            </dl>
             <p className="head-card-note">
-              표준 자세를 0°로 두고 잰 각도예요. {caution}°부터 주의, {high}°부터 높음이에요.
+              표준 자세를 0°로 두고 잰 각도예요. 아래 세 칸은 기준을 잡은 뒤부터 센 값이에요.
             </p>
           </>
         ) : (

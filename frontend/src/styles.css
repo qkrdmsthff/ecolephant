@@ -7575,3 +7575,119 @@ button.profile-avatar:focus-visible {
 .airpods-stats div {
   padding: 10px;
 }
+
+/* 고개 각도 카드: 지금 값 + 최근 1분 흐름 + 기준 뒤 수치 세 칸 */
+.head-card-now {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.head-card-now .head-card-level {
+  margin-top: 0;
+}
+.head-trend {
+  position: relative;
+  margin: 16px 0 0;
+}
+.head-trend svg {
+  display: block;
+  width: 100%;
+  height: 84px;
+  overflow: hidden;
+  border-radius: 14px;
+}
+.head-band.is-normal {
+  fill: color-mix(in srgb, #3dbb8a 12%, white);
+}
+.head-band.is-caution {
+  fill: color-mix(in srgb, #f4b740 16%, white);
+}
+.head-band.is-high {
+  fill: color-mix(in srgb, #f07878 13%, white);
+}
+.head-zero {
+  stroke: #b7c8de;
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+  vector-effect: non-scaling-stroke;
+}
+.head-trend-line {
+  fill: none;
+  stroke: #346db3;
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.head-trend-dot {
+  position: absolute;
+  right: -5px;
+  width: 10px;
+  height: 10px;
+  margin-top: -5px;
+  border: 2px solid white;
+  border-radius: 50%;
+  background: #346db3;
+  box-shadow: 0 2px 6px rgb(20 48 92 / 0.3);
+}
+.head-card.level-caution .head-trend-dot {
+  background: #f4b740;
+}
+.head-card.level-high .head-trend-dot {
+  background: #f07878;
+}
+.head-trend figcaption {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  color: #7d8fab;
+  font-size: 12px;
+}
+.head-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 16px 0 0;
+}
+.head-stats div {
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--color-soft);
+}
+.head-stats dt {
+  color: #6b7f9e;
+  font-size: 12px;
+  font-weight: 600;
+}
+.head-stats dd {
+  margin: 4px 0 0;
+  color: var(--color-ink);
+  font-family: var(--font-round);
+  font-size: 20px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 520px) {
+  .head-stats dd {
+    font-size: 17px;
+  }
+}
+.head-trend-plot {
+  position: relative;
+}
+.head-stats dt {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 1100px) {
+  .head-card {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .head-card-figure {
+    width: 100%;
+    max-width: 240px;
+    margin: 0 auto;
+  }
+}
